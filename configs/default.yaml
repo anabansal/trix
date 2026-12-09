@@ -1,0 +1,77 @@
+# Full setup used in the report (Sec. 6): 4 open-weight models served with vLLM
+# on 4x A100 80GB; one model is the generator, all four score / verify.
+# Switch `generator` (or pass `trix collect --generator ...`) for the
+# leave-one-generator-out runs (Table 12).
+#
+# GPU layout: each vLLM engine reserves `gpu_memory_utilization` of the card,
+# so all four 7-9B models (bf16) fit on one A100 80GB at 0.22 each. To use the
+# four GPUs, run the four leave-one-generator-out collections in parallel, one
+# per GPU (scripts/reproduce_all.sh does this with CUDA_VISIBLE_DEVICES).
+
+models:
+  - name: llama
+    kind: vllm
+    model_id: meta-llama/Llama-3.1-8B-Instruct
+    kwargs: {tensor_parallel_size: 1, gpu_memory_utilization: 0.22, max_model_len: 4096}
+  - name: qwen
+    kind: vllm
+    model_id: Qwen/Qwen2.5-7B-Instruct
+    kwargs: {tensor_parallel_size: 1, gpu_memory_utilization: 0.22, max_model_len: 4096}
+  - name: mistral
+    kind: vllm
+    model_id: mistralai/Mistral-7B-Instruct-v0.3
+    kwargs: {tensor_parallel_size: 1, gpu_memory_utilization: 0.22, max_model_len: 4096}
+  - name: gemma
+    kind: vllm
+    model_id: google/gemma-2-9b-it
+    kwargs: {tensor_parallel_size: 1, gpu_memory_utilization: 0.22, max_model_len: 4096}
+
+generator: llama
+scorers: [llama, qwen, mistral, gemma]     # TRIX-L forced decoding (open weights only)
+verifiers: [llama, qwen, mistral, gemma]   # RAMP Yes/No verification
+helper: qwen                               # claims, paraphrases, reverse questions, mutations
+
+trixl:
+  families: [neutral, synonym_lexical, synonym_inversion, negation, contrary, entailment,
+             reverse_question, hedging, reasoning, context]
+  method: median_polish      # median_polish | huber
+  use_delta: true
+  standardize: true
+  n_paraphrases: 2
+  max_context_drops: 3
+  reasoning_generate: false
+  entity_first_token: false
+  verify_per_family: 2
+
+ramp:
+  relations: [EQ, NEG, CON, ENT]
+  per_type: 3
+  polarities: [pos, neg]
+  include_base: true
+  prior_false: 0.3
+  rho: 0.5
+  rho_ent: 0.5
+  relation_noise: 0.02
+  nli_model: microsoft/deberta-large-mnli
+  nli_enabled: true
+  nli_threshold: 0.5
+  calibrate: true
+  con_as_neg: false
+  self_only: false
+  min_anchor_n: 20
+
+fusion:
+  features: [energy, self_excess, alpha, ramp_logit_pfalse, incoherence]
+  train_frac: 0.05
+  l2: 1.0
+
+conformal:
+  cal_size: 500
+  test_size: 2000
+  alphas: [0.10, 0.05, 0.02, 0.01]
+  mode: selective
+  delta: 0.1
+
+seeds: [42, 123, 456]
+bootstrap_resamples: 1000
+batch_size: 16

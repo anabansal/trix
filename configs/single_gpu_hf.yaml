@@ -1,0 +1,24 @@
+# Smaller setup for one GPU with HuggingFace Transformers: two open models in
+# bf16 (~35 GB). Useful for the Phase 1 pilot (500 PopQA questions).
+
+models:
+  - name: llama
+    kind: hf
+    model_id: meta-llama/Llama-3.1-8B-Instruct
+    kwargs: {dtype: bfloat16, batch_size: 8}
+  - name: qwen
+    kind: hf
+    model_id: Qwen/Qwen2.5-7B-Instruct
+    kwargs: {dtype: bfloat16, batch_size: 8}
+
+generator: llama
+scorers: [llama, qwen]
+verifiers: [llama, qwen]
+helper: qwen
+
+fusion:
+  train_frac: 0.10
+
+conformal:
+  cal_size: 150
+  test_size: 300

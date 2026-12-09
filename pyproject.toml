@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trix"
+version = "0.1.0"
+description = "TRIX: detecting consistent hallucinations from claim-specific interactions across prompt families and models (TRIX-L + RAMP)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  { name = "Anant Bansal" },
+  { name = "Rishiraj" },
+  { name = "Paawan Khurana" },
+]
+dependencies = [
+  "numpy>=1.24",
+  "pyyaml>=6.0",
+  "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+# Open-weight scorers / verifiers and the NLI validator.
+hf = [
+  "torch>=2.5.1",
+  "transformers>=4.48.2",
+  "accelerate>=1.0",
+  "sentencepiece",
+  "protobuf",
+]
+# Fast batched forced decoding on GPUs.
+vllm = ["vllm>=0.6.4"]
+# Closed-API generators / verifiers (OpenAI or any OpenAI-compatible endpoint).
+api = ["openai>=1.40"]
+# Dataset loaders.
+data = ["datasets>=2.20"]
+# Exact Beta MLE and faster stats (optional; numpy fallbacks exist).
+stats = ["scipy>=1.11"]
+dev = ["pytest>=8.0"]
+all = ["trix[hf,vllm,api,data,stats,dev]"]
+
+[project.scripts]
+trix = "trix.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

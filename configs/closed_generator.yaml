@@ -1,0 +1,29 @@
+# Closed-API generator (Table 12, last row): GPT-4 answers; the open-weight
+# models score its text by forced decoding and verify its claims. GPT-4 is
+# also a RAMP verifier (vote frequencies or top_logprobs).
+# Needs OPENAI_API_KEY in the environment.
+
+models:
+  - name: gpt4
+    kind: openai
+    model_id: gpt-4
+    kwargs: {use_logprobs: true, vote_samples: 10}
+  - name: llama
+    kind: vllm
+    model_id: meta-llama/Llama-3.1-8B-Instruct
+    kwargs: {gpu_memory_utilization: 0.28, max_model_len: 4096}
+  - name: qwen
+    kind: vllm
+    model_id: Qwen/Qwen2.5-7B-Instruct
+    kwargs: {gpu_memory_utilization: 0.28, max_model_len: 4096}
+  - name: mistral
+    kind: vllm
+    model_id: mistralai/Mistral-7B-Instruct-v0.3
+    kwargs: {gpu_memory_utilization: 0.28, max_model_len: 4096}
+
+generator: gpt4
+scorers: [llama, qwen, mistral]          # closed generator cannot be a scorer -> self-excess is NaN
+verifiers: [gpt4, llama, qwen, mistral]
+helper: qwen
+
+seeds: [42, 123, 456]
